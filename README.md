@@ -1,4 +1,4 @@
-# sound-amplifier
+# APK_SpeakerBoost
 
 Android 扬声器增强（音量提升 + 均衡器）小工具的可编译源码工程。
 
