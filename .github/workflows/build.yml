@@ -1,0 +1,126 @@
+name: Build SpeakerBoost APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:        # 支持 Actions 页面手动触发
+
+permissions:
+  contents: write           # 创建 Release 与上传 APK 需要写权限
+
+# 同一分支同时只跑一个构建：避免两次推送并发时算出同一个当日序号、抢同一个 tag
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0    # 需要完整 tag 历史：数当日 tag 定序号、生成更新日志
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            echo "未配置 RELEASE_KEYSTORE_BASE64，本次回退 debug 证书签名"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/release.jks"
+          echo "RELEASE_KEYSTORE_PATH=$GITHUB_WORKSPACE/release.jks" >> "$GITHUB_ENV"
+          echo "RELEASE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "已载入正式签名证书"
+
+      - name: Resolve version
+        run: |
+          set -euo pipefail
+          # 统一按北京时间取日期，避免 CI 的 UTC 错位
+          DATE=$(TZ=Asia/Shanghai date +%Y.%m.%d)
+          # 当日第几次发布：新格式 v日期_序号 + 旧格式 v日期.序号 一并计数，避免序号回退
+          OLD_SEQ=$(git tag -l "v${DATE}.*" | wc -l)
+          NEW_SEQ=$(git tag -l "v${DATE}_*" | wc -l)
+          SEQ=$(( OLD_SEQ + NEW_SEQ + 1 ))
+          VERSION_NAME="v${DATE}_${SEQ}"
+          YMD=$(TZ=Asia/Shanghai date +%Y%m%d)
+          # versionCode = yyyymmdd + 两位当日序号，10 位整数，单调递增
+          VERSION_CODE="${YMD}$(printf '%02d' "$SEQ")"
+          echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${VERSION_CODE}" >> "$GITHUB_ENV"
+          echo "版本：${VERSION_NAME}（versionCode=${VERSION_CODE}）"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 8.2
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.2'
+
+      - name: Build Release APK
+        run: |
+          set -euo pipefail
+          gradle assembleRelease --no-daemon \
+            -PversionName="${VERSION_NAME}" \
+            -PversionCode="${VERSION_CODE}"
+
+      - name: Package APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for f in app/build/outputs/apk/release/*.apk; do
+            cp "$f" "dist/SpeakerBoost-${VERSION_NAME}.apk"
+          done
+          ls -l dist
+
+      - name: Generate changelog
+        run: |
+          set -euo pipefail
+          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ]; then RANGE="${PREV_TAG}..HEAD"; else RANGE="HEAD"; fi
+          {
+            echo "### 本次更新"
+            echo
+            git log $RANGE --no-merges --pretty=format:'- %s（%h）'
+            echo
+            echo
+            echo "### 安装包"
+            echo
+            echo "- 版本：${VERSION_NAME}（versionCode ${VERSION_CODE}）"
+            echo "- 包名：\`ru.soundamplifier\`，可直接安装"
+            echo "- 提交：${GITHUB_SHA}"
+          } > CHANGELOG.md
+          {
+            echo 'CHANGELOG<<__CHANGELOG_EOF__'
+            cat CHANGELOG.md
+            echo '__CHANGELOG_EOF__'
+          } >> "$GITHUB_ENV"
+          cat CHANGELOG.md
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpeakerBoost-${{ env.VERSION_NAME }}
+          path: dist/*.apk
+
+      - name: Create Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.VERSION_NAME }}
+          name: SpeakerBoost ${{ env.VERSION_NAME }}
+          body: ${{ env.CHANGELOG }}
+          make_latest: true
+          files: dist/*.apk

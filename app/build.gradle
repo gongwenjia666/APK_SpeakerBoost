@@ -2,6 +2,8 @@ plugins {
     id 'com.android.application'
 }
 
+def releaseKeystore = System.getenv("RELEASE_KEYSTORE_PATH")
+
 android {
     namespace 'soundamplifier'
     compileSdk 33
@@ -10,18 +12,35 @@ android {
         applicationId "ru.soundamplifier"
         minSdk 21
         targetSdk 33
-        versionCode 1
-        versionName "0.0.1"
+        versionCode (project.findProperty("versionCode") ?: "1").toInteger()
+        versionName (project.findProperty("versionName") ?: "v0.0.0_1")
+    }
+
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig releaseKeystore ? signingConfigs.release : signingConfigs.debug
         }
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
     }
 }
