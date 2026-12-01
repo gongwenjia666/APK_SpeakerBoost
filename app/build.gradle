@@ -3,6 +3,8 @@ plugins {
 }
 
 def releaseKeystore = System.getenv("RELEASE_KEYSTORE_PATH")
+def buildVersionCode = (project.hasProperty("versionCode") ? project.property("versionCode").toString() : "1").toInteger()
+def buildVersionName = project.hasProperty("versionName") ? project.property("versionName").toString() : "v0.0.0_1"
 
 android {
     namespace 'soundamplifier'
@@ -12,8 +14,8 @@ android {
         applicationId "ru.soundamplifier"
         minSdk 21
         targetSdk 33
-        versionCode (project.findProperty("versionCode") ?: "1").toInteger()
-        versionName (project.findProperty("versionName") ?: "v0.0.0_1")
+        versionCode buildVersionCode
+        versionName buildVersionName
     }
 
     signingConfigs {
