@@ -91,11 +91,12 @@ public class SpeakerBoostService extends Service {
             SpeakerBoost.log("Error setting up equalizer");
         }
         if (Options.getNotify(this.options) != 0) {
-            Notification notification = new Notification(R.drawable.equalizeron, "SpeakerBoost", System.currentTimeMillis());
             Intent intent = new Intent(this, (Class<?>) SpeakerBoost.class);
             intent.addFlags(268435456);
+            Notification notification = SpeakerBoost.buildNotification(this, R.drawable.equalizeron,
+                    "SpeakerBoost", this.settings.describe(),
+                    PendingIntent.getActivity(this, 0, intent, SpeakerBoost.pendingFlags()));
             notification.flags = 34;
-            notification.setLatestEventInfo(this, "SpeakerBoost", this.settings.describe(), PendingIntent.getActivity(this, 0, intent, 0));
             SpeakerBoost.log("notify from service " + notification.toString());
             startForeground(1, notification);
         }

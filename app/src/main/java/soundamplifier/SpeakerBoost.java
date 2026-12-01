@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Notification;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ComponentName;
@@ -157,12 +158,42 @@ public class SpeakerBoost extends Activity implements ServiceConnection {
         sendMessage(2, 0, 0);
     }
 
+    public static final String CHANNEL_ID = "speakerboost";
+
+    /** PendingIntent 在 Android 12+ 必须显式声明可变性 */
+    public static int pendingFlags() {
+        return Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+    }
+
+    /** 单例通知构建：替代 API 23 已移除的 Notification.setLatestEventInfo */
+    public static Notification buildNotification(Context context, int icon, String title, String text, PendingIntent contentIntent) {
+        Notification.Builder builder;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.createNotificationChannel(new NotificationChannel(CHANNEL_ID, "SpeakerBoost", NotificationManager.IMPORTANCE_LOW));
+            }
+            builder = new Notification.Builder(context, CHANNEL_ID);
+        } else {
+            builder = new Notification.Builder(context);
+        }
+        builder.setSmallIcon(icon)
+               .setContentTitle(title)
+               .setContentText(text)
+               .setContentIntent(contentIntent)
+               .setWhen(System.currentTimeMillis())
+               .setOngoing(true);
+        return builder.build();
+    }
+
     public static void setNotification(Context context, NotificationManager notificationManager, Settings settings) {
-        Notification notification = new Notification(settings.somethingOn() ? R.drawable.equalizeron : R.drawable.equalizeroff, "SpeakerBoost", System.currentTimeMillis());
         Intent intent = new Intent(context, (Class<?>) SpeakerBoost.class);
         intent.addFlags(268435456);
+        Notification notification = buildNotification(context,
+                settings.somethingOn() ? R.drawable.equalizeron : R.drawable.equalizeroff,
+                "SpeakerBoost", settings.describe(),
+                PendingIntent.getActivity(context, 0, intent, pendingFlags()));
         notification.flags = 34;
-        notification.setLatestEventInfo(context, "SpeakerBoost", settings.describe(), PendingIntent.getActivity(context, 0, intent, 0));
         notificationManager.notify(1, notification);
         log("notify " + notification.toString());
     }
@@ -340,28 +371,12 @@ public class SpeakerBoost extends Activity implements ServiceConnection {
 
     @Override // android.app.Activity
     public boolean onOptionsItemSelected(MenuItem menuItem) {
-        switch (menuItem.getItemId()) {
-            case 2131296263:
-                show("Change log", "changelog.html");
-                return true;
-            case 2131296264:
-                show("Questions and answers", "help.html");
-                return true;
-            case R.id.options /* 2131296265 */:
-                startActivity(new Intent(this, (Class<?>) Options.class));
-                return true;
-            case 2131296266:
-                market(true);
-                return true;
-            case 2131296267:
-                market(false);
-                return true;
-            case 2131296268:
-                startActivity(new Intent(this, (Class<?>) Options.class));
-                return true;
-            default:
-                return false;
+        int id = menuItem.getItemId();
+        if (id == R.id.options) {
+            startActivity(new Intent(this, (Class<?>) Options.class));
+            return true;
         }
+        return false;
     }
 
     @Override // android.app.Activity
