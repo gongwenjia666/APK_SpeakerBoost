@@ -1,71 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical"
-    android:paddingLeft="5sp"
-    android:paddingRight="5sp"
+    android:paddingLeft="16dp"
+    android:paddingRight="16dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="12dp"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
+
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="音量放大"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"/>
+
+    <TextView
+        android:id="@+id/subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="拖动「增强幅度」提升媒体音量响度，拖回 0 即关闭。"
+        android:textSize="12sp"
+        android:textColor="#AAAAAA"/>
+
     <LinearLayout
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:id="@+id/vol_layout"
+        android:layout_marginTop="14dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <TextView
-            android:textSize="16sp"
-            android:id="@+id/vol_value"
-            android:layout_width="50sp"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="5sp"
-            android:text="Громкость: 100%"/>
+            android:text="系统音量"
+            android:textSize="14sp"
+            android:minWidth="68dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
         <SeekBar
             android:id="@+id/vol"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="0dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginRight="10dp"
-            android:layout_marginBottom="10dp"
             android:max="10000"
             android:layout_weight="1"/>
+        <TextView
+            android:textSize="14sp"
+            android:gravity="end"
+            android:id="@+id/vol_value"
+            android:layout_width="56dp"
+            android:layout_height="wrap_content"
+            android:text="0%"/>
     </LinearLayout>
+
     <LinearLayout
         android:gravity="center_vertical"
         android:orientation="horizontal"
+        android:layout_marginTop="8dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <TextView
-            android:textSize="16sp"
-            android:id="@+id/boost_value"
-            android:layout_width="50sp"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="5sp"
-            android:text="Повышение: 100%"/>
+            android:text="增强幅度"
+            android:textSize="14sp"
+            android:minWidth="68dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
         <SeekBar
             android:id="@+id/boost"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="0dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginRight="10dp"
-            android:layout_marginBottom="10dp"
             android:max="10000"
             android:layout_weight="1"/>
+        <TextView
+            android:textSize="14sp"
+            android:gravity="end"
+            android:id="@+id/boost_value"
+            android:layout_width="56dp"
+            android:layout_height="wrap_content"
+            android:text="0%"/>
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="状态：未增强"
+        android:textSize="13sp"
+        android:textColor="#7FD1A0"/>
+
     <LinearLayout
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:visibility="gone"
+        android:id="@+id/warn"
+        android:orientation="vertical"
+        android:layout_marginTop="10dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
         <TextView
-            android:id="@+id/warn"
-            android:paddingTop="10sp"
-            android:paddingBottom="10sp"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Слишком большая громкость может привести к повреждению динамика телефона или наушников."
-            android:width="0dp"
-            android:layout_weight="1"/>
+            android:text="提示：本应用依靠系统音效（响度增强 / 均衡器）提升响度。安卓 9 以上部分机型限制了全局音效，可能拖动滑块没有效果，属系统限制。音量过大可能损坏扬声器，请适度使用。"
+            android:textSize="11sp"
+            android:textColor="#888888"/>
     </LinearLayout>
 </LinearLayout>

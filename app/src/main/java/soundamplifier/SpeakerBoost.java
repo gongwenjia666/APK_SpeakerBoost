@@ -211,6 +211,22 @@ public class SpeakerBoost extends Activity implements ServiceConnection {
         ((TextView) findViewById(R.id.boost_value)).setText("" + (((i * 100) + (this.SLIDER_MAX / 2)) / this.SLIDER_MAX) + "%");
     }
 
+    /** 状态行：当前是否处于增强状态，并给出折算后的增益 */
+    private void updateStatus() {
+        TextView status = (TextView) findViewById(R.id.status);
+        if (status == null) {
+            return;
+        }
+        int boost = this.settings.boostValue;
+        if (boost <= 0) {
+            status.setTextColor(0xFF888888);
+            status.setText("状态：未增强（把「增强幅度」拖离 0 即开启）");
+        } else {
+            status.setTextColor(0xFF7FD1A0);
+            status.setText("状态：增强中 +" + boost + "%（约 " + String.format("%.1f", boost * 0.075f) + " dB）");
+        }
+    }
+
     private void updateNotification() {
         updateNotification(this, this.options, (NotificationManager) getSystemService(Options.PREF_NOTIFY), this.settings);
     }
@@ -411,6 +427,7 @@ public class SpeakerBoost extends Activity implements ServiceConnection {
         updateService();
         updateNotification();
         updateVolume();
+        updateStatus();
     }
 
     @Override // android.content.ServiceConnection
@@ -489,6 +506,7 @@ public class SpeakerBoost extends Activity implements ServiceConnection {
                     }
                 }
                 SpeakerBoost.this.updateBoostText(i);
+                SpeakerBoost.this.updateStatus();
             }
 
             @Override // android.widget.SeekBar.OnSeekBarChangeListener

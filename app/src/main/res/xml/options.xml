@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
     <CheckBoxPreference
-        android:title="Показать регулятор громкости"
+        android:title="显示系统音量滑块"
         android:key="volumeControl"
         android:defaultValue="true"/>
     <CheckBoxPreference
-        android:title="Не равномерное форсирование"
+        android:title="按频段非均匀增强"
         android:key="shape"
-        android:summary="Включите для умеренного форсирования низких и высоких частот."
+        android:summary="开启后对低频和高频做更温和的提升，听感更自然。"
         android:defaultValue="true"/>
     <ListPreference
         android:entries="@array/maximum_boost_labels"
-        android:title="Максимально допустимое значение громкости"
+        android:title="最大允许增强上限"
         android:key="maximumBoost2"
-        android:summary="Будте осторожны с повышением громкости."
+        android:summary="调得太高有损坏扬声器的风险。"
         android:defaultValue="30"
         android:entryValues="@array/maximum_boosts"/>
     <CheckBoxPreference
-        android:title="Убрать прежупреждение"
+        android:title="隐藏风险提示"
         android:key="noWarn"
-        android:summary="Отключить предупреждение о возможности принести вред телефону."
+        android:summary="关闭“可能损害设备”的提示文字。"
         android:defaultValue="false"/>
 </PreferenceScreen>

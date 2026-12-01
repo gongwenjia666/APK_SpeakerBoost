@@ -41,7 +41,7 @@
         <activity
             android:name="soundamplifier.Options"
             android:exported="false"
-            android:label="Настройки"
+            android:label="设置"
             android:theme="@style/Theme.MyBlack" />
 
         <receiver
