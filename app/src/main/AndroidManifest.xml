@@ -57,6 +57,17 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name="soundamplifier.VolumeRestoreReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="soundamplifier.action.RESTORE_VOLUME" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name="soundamplifier.SpeakerBoostService"
             android:exported="false" />

@@ -140,6 +140,100 @@ public class VolumeKeeper {
         }
     }
 
+    // ---------- 不依赖进程常驻的兜底：闹钟 ----------
+    // 开机时进程往往活不长，服务在安卓 8 以上也不一定能从后台拉起来，
+    // 所以再用 AlarmManager 排几次一次性恢复，进程临时起来写完音量就退，最稳。
+
+    public static final String ACTION_RESTORE = "soundamplifier.action.RESTORE_VOLUME";
+
+    /** 开机后第几秒各补一次：蓝牙通常要十几秒才连上，所以后面几档要留着 */
+    private static final long[] BOOT_ALARM_SECONDS = {10, 25, 45, 75, 120, 180, 300};
+    /** 蓝牙连上后接收端会把自己的音量同步过来，隔几秒压回去 */
+    private static final long[] A2DP_ALARM_SECONDS = {2, 6, 15, 30};
+
+    public static void scheduleBootRestores(Context context) {
+        if (!isEnabled(context)) {
+            return;
+        }
+        for (long second : BOOT_ALARM_SECONDS) {
+            scheduleAlarm(context, second, 0);
+        }
+    }
+
+    public static void scheduleA2dpRestores(Context context) {
+        if (!isEnabled(context)) {
+            return;
+        }
+        for (long second : A2DP_ALARM_SECONDS) {
+            scheduleAlarm(context, second, 1000);
+        }
+    }
+
+    private static void scheduleAlarm(Context context, long delaySeconds, int requestOffset) {
+        try {
+            android.app.AlarmManager alarmManager =
+                    (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (alarmManager == null) {
+                return;
+            }
+            Intent intent = new Intent(context, (Class<?>) VolumeRestoreReceiver.class);
+            intent.setAction(ACTION_RESTORE);
+            int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT;
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                flags |= android.app.PendingIntent.FLAG_IMMUTABLE;
+            }
+            android.app.PendingIntent pendingIntent = android.app.PendingIntent.getBroadcast(
+                    context, requestOffset + (int) delaySeconds, intent, flags);
+            // 用不精确闹钟即可，不申请精确闹钟权限
+            alarmManager.set(android.app.AlarmManager.RTC_WAKEUP,
+                    System.currentTimeMillis() + delaySeconds * 1000L, pendingIntent);
+        } catch (Exception e) {
+            SpeakerBoost.log("schedule restore alarm failed: " + e);
+        }
+    }
+
+    /** 静态版恢复：不需要监听器，闹钟响一次就干一次。 */
+    public static void restoreNow(Context context) {
+        Context app = context.getApplicationContext();
+        if (!isEnabled(app)) {
+            return;
+        }
+        AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) {
+            return;
+        }
+        SharedPreferences p = prefs(app);
+        int savedMax = p.getInt(PREF_LEVEL_MAX, 0);
+        int saved = p.getInt(PREF_LEVEL, -1);
+        if (savedMax <= 0 || saved < 0) {
+            return;
+        }
+        int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        int target = Math.round(saved * max / (float) savedMax);
+        if (target < 0) {
+            target = 0;
+        }
+        if (target > max) {
+            target = max;
+        }
+        int current = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+        if (current == target) {
+            return;
+        }
+        // 刚开机一分半内允许往回调高也允许调低；之后只往下压，
+        // 避免用户自己把音量调小又被我们顶回去
+        boolean earlyBoot = SystemClock.elapsedRealtime() < 90 * 1000L;
+        if (!earlyBoot && current < target) {
+            return;
+        }
+        try {
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0);
+            SpeakerBoost.log("restoreNow " + current + " -> " + target + "/" + max);
+        } catch (Exception e) {
+            SpeakerBoost.log("restoreNow failed: " + e);
+        }
+    }
+
     // ---------- 内部实现 ----------
 
     private static SharedPreferences prefs(Context context) {

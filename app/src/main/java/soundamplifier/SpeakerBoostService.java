@@ -58,6 +58,19 @@ public class SpeakerBoostService extends Service {
         this.t0 = System.currentTimeMillis();
         SpeakerBoost.log("Creating service at " + this.t0);
         this.options = PreferenceManager.getDefaultSharedPreferences(this);
+        if (Build.VERSION.SDK_INT >= 26 && VolumeKeeper.isEnabled(this)) {
+            // 开机时这个服务是用 startForegroundService 拉起来的，系统要求 5 秒内
+            // 必须 startForeground，否则直接异常退出。先用一条通知顶上再立刻撤掉，
+            // 这样既不会被系统拦，也不会在通知栏留东西。
+            try {
+                Notification bootNotification = SpeakerBoost.buildNotification(
+                        this, R.drawable.equalizeroff, "SpeakerBoost", "正在恢复音量", null);
+                startForeground(2, bootNotification);
+                stopForeground(true);
+            } catch (Exception e) {
+                SpeakerBoost.log("boot foreground trick failed: " + e);
+            }
+        }
         this.settings = new Settings(this, true);
         this.settings.load(this.options);
         if (this.settings.haveEqualizer()) {
