@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">音量放大 SpeakerBoost</string>
-    <string name="remember_volume">记住音量（开机恢复）</string>
-    <string name="remember_hint_off">关闭：不记录音量，开机后保持系统默认</string>
-    <string name="remember_hint_on">已记住 %1$d%% · 开机和蓝牙重连后自动恢复</string>
 </resources>

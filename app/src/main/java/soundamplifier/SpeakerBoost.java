@@ -51,7 +51,6 @@ public class SpeakerBoost extends Activity implements ServiceConnection {
     private Settings settings;
     private int versionCode;
     private SeekBar volumeBar;
-    private android.widget.Switch rememberSwitch;
     private int SLIDER_MAX = 10000;
     private boolean showVolume = true;
     private boolean disable = false;
@@ -350,43 +349,6 @@ public class SpeakerBoost extends Activity implements ServiceConnection {
         this.options.edit().putBoolean(Options.PREF_VOLUME, this.options.getBoolean(Options.PREF_VOLUME, Options.defaultShowVolume())).commit();
         this.boostBar = (SeekBar) findViewById(R.id.boost);
         this.volumeBar = (SeekBar) findViewById(R.id.vol);
-        setupRememberVolume();
-    }
-
-    /** 底部「记住音量」开关：开了就记下当前音量，开机 / 蓝牙重连后自动恢复 */
-    private void setupRememberVolume() {
-        this.rememberSwitch = (android.widget.Switch) findViewById(R.id.remember_volume);
-        if (this.rememberSwitch == null) {
-            return;
-        }
-        this.rememberSwitch.setChecked(VolumeKeeper.isEnabled(this));
-        this.rememberSwitch.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
-                VolumeKeeper.setEnabled(SpeakerBoost.this, isChecked);
-                if (isChecked) {
-                    // 让服务把监听挂住，退出界面后也能记住音量
-                    startService(new Intent(SpeakerBoost.this, (Class<?>) SpeakerBoostService.class));
-                }
-                updateRememberHint();
-            }
-        });
-        updateRememberHint();
-    }
-
-    private void updateRememberHint() {
-        TextView hint = (TextView) findViewById(R.id.remember_hint);
-        if (hint == null) {
-            return;
-        }
-        if (!VolumeKeeper.isEnabled(this)) {
-            hint.setText(getString(R.string.remember_hint_off));
-            return;
-        }
-        int percent = VolumeKeeper.rememberedPercent(this);
-        hint.setText(percent < 0
-                ? getString(R.string.remember_hint_off)
-                : getString(R.string.remember_hint_on, percent));
     }
 
     @Override // android.app.Activity
@@ -463,13 +425,9 @@ public class SpeakerBoost extends Activity implements ServiceConnection {
         }
         setupEqualizer();
         updateService();
-        if (VolumeKeeper.isEnabled(this)) {
-            VolumeKeeper.start(this);   // 界面打开的这段时间也保持监听
-        }
         updateNotification();
         updateVolume();
         updateStatus();
-        updateRememberHint();
     }
 
     @Override // android.content.ServiceConnection
