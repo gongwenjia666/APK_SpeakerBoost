@@ -18,7 +18,8 @@ public class OnBootReceiver extends BroadcastReceiver {
             }
             Settings settings = new Settings(context, false);
             settings.load(defaultSharedPreferences);
-            if (settings.needService()) {
+            // 只开了「记住音量」也要把服务拉起来，用它来监听并恢复音量
+            if (settings.needService() || VolumeKeeper.isEnabled(context)) {
                 context.startService(new Intent(context, (Class<?>) SpeakerBoostService.class));
             }
         } catch (PackageManager.NameNotFoundException e) {

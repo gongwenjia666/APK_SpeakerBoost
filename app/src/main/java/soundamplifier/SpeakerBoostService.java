@@ -105,11 +105,16 @@ public class SpeakerBoostService extends Service {
         } else {
             this.settings.disableEqualizer();
         }
+        // 记住音量：服务在跑就一直盯着媒体音量，开机和蓝牙重连后恢复
+        if (VolumeKeeper.isEnabled(this)) {
+            VolumeKeeper.start(this);
+        }
     }
 
     @Override // android.app.Service
     public void onDestroy() {
         super.onDestroy();
+        VolumeKeeper.stop();
         this.settings.load(this.options);
         SpeakerBoost.log("disabling equalizer");
         this.settings.destroyEqualizer();
